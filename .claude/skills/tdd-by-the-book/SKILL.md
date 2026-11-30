@@ -26,12 +26,12 @@ These are not style preferences — a cycle that violates one of them is not don
    message — must be explicit enough that nobody needs to open the source code to understand why it failed. That
    applies to every layer of the failure:
    - assertion messages compare the actual value against the expected one, not just `expected false to be true`.
-     With Vitest, assert on the value itself (`expect(stick.holder).toBe(alice)`, `toEqual` / `toStrictEqual` for
-     objects) so the message shows both sides — never `expect(stick.holder === alice).toBe(true)`; add a custom
-     message as the second argument of `expect` (`expect(stick.holder, "the stick goes to the next speaker")`) when the
+     With Vitest, assert on the value itself (`expect(cart.total).toBe(42)`, `toEqual` / `toStrictEqual` for
+     objects) so the message shows both sides — never `expect(cart.total === 42).toBe(true)`; add a custom
+     message as the second argument of `expect` (`expect(cart.total, "the discount applies to the total")`) when the
      default message is not enough;
    - deliberate stubs each throw their own message naming what is missing
-     (`throw new Error("Stick.give not implemented")`), never a shared generic
+     (`throw new Error("Cart.checkout not implemented")`), never a shared generic
      "not implemented" — five red tests must not all point at the same anonymous throw;
    - a test failing for the wrong reason (missing export, wrong import path, typo, harness error) is not a
      valid red — fix the cause until the failure states the missing behavior, then proceed. Vitest strips types
@@ -46,10 +46,10 @@ These are not style preferences — a cycle that violates one of them is not don
 
 
 1. **Name the rule** — before writing any TypeScript, state the single behavior being tested next as one plain-English
-   sentence in the spec file (`TalkingStick.spec.md` at the repo root, or equivalent doc). If the rule already exists
+   sentence in the spec file (`<Module>.spec.md` at the repo root, or equivalent doc). If the rule already exists
    there, point to it instead of restating it. This sentence is what the next test's name and assertions must match.
 2. **Red** — write **one** small test for that plain-English rule. Run only that test file, e.g.
-   `npx vitest run src/Stick.spec.ts`. Confirm it fails, and confirm
+   `npx vitest run src/<Module>.spec.ts`. Confirm it fails, and confirm
    why: a missing function/export, not a typo or a broken harness. Then hold the failure output against the Readable
    Failures rule: would someone reading only this output know which behavior is missing? If not, sharpen the test
    name, the assertion, or the stub's message before going green.
@@ -81,12 +81,12 @@ These are not style preferences — a cycle that violates one of them is not don
 - run the test and observe the actual failure before writing a line of production code
 - read the failure output as a stranger would: test name + message must state the missing behavior without opening any
   source file (Readable Failures)
-- give every deliberate stub its own specific message naming the class/module and member (`Stick.give not
+- give every deliberate stub its own specific message naming the class/module and member (`Cart.checkout not
   implemented`), so each red test points at its own gap
 - treat "it passes on the first try" as a signal something is wrong — either the test isn't asserting the right
   thing, or code was written ahead of it
-- let each subsequent test drive one new invariant, branch, or edge case (e.g. reject giving to oneself, reject an
-  empty circle) — not all at once
+- let each subsequent test drive one new invariant, branch, or edge case (e.g. reject an invalid argument, handle an
+  empty collection) — not all at once
 - keep steps small enough that the diff for "green" is obvious and minimal
 - narrate the cycle explicitly: which step (red/green/refactor/verify) is happening now
 - run tests and mutation testing scoped to only the targeted test/source file for each cycle, not the whole suite — a
