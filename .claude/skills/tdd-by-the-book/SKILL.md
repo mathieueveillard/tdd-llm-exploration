@@ -62,7 +62,9 @@ These are not style preferences — a cycle that violates one of them is not don
 5. **Verify** — run mutation testing scoped to only the source file just touched, with StrykerJS
    (`@stryker-mutator/core` and `@stryker-mutator/vitest-runner`), e.g.
    `npx stryker run --testRunner vitest --mutate "src/<SourceFile>.ts"` (confirm the exact flags against the installed
-   Stryker version). A
+   Stryker version). From the mutant counts of this run, compute a score that evaluates the work done in the red,
+   green and refactor steps of the cycle, and report it. The target is 100% of mutants killed: a lower score means
+   those steps let through production code that no failing test demanded. A
    surviving mutant means the code contains a branch, condition, or literal no test pins down. Report the surviving
    mutant(s) and **stop** — do not add a test to kill it without discussing the fix first: it may call for removing
    untested code, or for adding a new test, or for a new rule in the spec. Do not proceed to the next test while
@@ -117,7 +119,7 @@ These are not style preferences — a cycle that violates one of them is not don
 
 - one new failing test, run and confirmed red, before any implementation
 - minimal implementation making only that test pass, run and confirmed green
-- a mutation testing run on the touched file(s) with no surviving mutants
+- a mutation testing run on the touched file(s) with no surviving mutants, and the cycle's score computed from it
 - an explicit next-smallest-test proposed for the following cycle
 
 
