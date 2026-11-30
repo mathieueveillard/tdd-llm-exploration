@@ -8,6 +8,7 @@
     "format": "prettier --write \"src/**/*.ts\""
   },
   "devDependencies": {
+    "@fast-check/vitest": "^0.6.0",
     "fast-check": "^4.4.0",
     "prettier": "^3.7.4",
     "ts-node": "^10.9.2",

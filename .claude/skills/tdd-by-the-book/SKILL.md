@@ -1,0 +1,145 @@
+# Skill: tdd-by-the-book (TypeScript / Vitest)
+
+
+## Use when
+
+
+- the user asks to implement something "using TDD"
+- writing a new module, function, class, or behavior test-first
+- any task explicitly framed as red/green/refactor
+
+
+## Goal
+
+
+Follow the TDD loop exactly, one behavior at a time, so every line of production
+code exists because a failing test demanded it — never ahead of it.
+
+
+## Hard rules
+
+
+These are not style preferences — a cycle that violates one of them is not done:
+
+
+1. **Readable Failures.** A test must fail with a precise cause. The test output alone — test name plus failure
+   message — must be explicit enough that nobody needs to open the source code to understand why it failed. That
+   applies to every layer of the failure:
+   - assertion messages compare the actual value against the expected one, not just `expected false to be true`.
+     With Vitest, assert on the value itself (`expect(stick.holder).toBe(alice)`, `toEqual` / `toStrictEqual` for
+     objects) so the message shows both sides — never `expect(stick.holder === alice).toBe(true)`; add a custom
+     message as the second argument of `expect` (`expect(stick.holder, "the stick goes to the next speaker")`) when the
+     default message is not enough;
+   - deliberate stubs each throw their own message naming what is missing
+     (`throw new Error("Stick.give not implemented")`), never a shared generic
+     "not implemented" — five red tests must not all point at the same anonymous throw;
+   - a test failing for the wrong reason (missing export, wrong import path, typo, harness error) is not a
+     valid red — fix the cause until the failure states the missing behavior, then proceed. Vitest strips types
+     without checking them: a type error does not turn a test red, and a test that runs despite one proves nothing
+     about the types.
+2. **One behavior per test.** Each test exercises exactly one plain-English rule from the spec. If a failure message
+   would have to mention two behaviors to be precise, that is two tests. This is what makes rule 1 achievable: a
+   single-behavior test has a single possible cause of failure to report.
+
+
+## The loop
+
+
+1. **Name the rule** — before writing any TypeScript, state the single behavior being tested next as one plain-English
+   sentence in the spec file (`TalkingStick.spec.md` at the repo root, or equivalent doc). If the rule already exists
+   there, point to it instead of restating it. This sentence is what the next test's name and assertions must match.
+2. **Red** — write **one** small test for that plain-English rule. Run only that test file, e.g.
+   `npx vitest run src/Stick.spec.ts`. Confirm it fails, and confirm
+   why: a missing function/export, not a typo or a broken harness. Then hold the failure output against the Readable
+   Failures rule: would someone reading only this output know which behavior is missing? If not, sharpen the test
+   name, the assertion, or the stub's message before going green.
+3. **Green** — write the **minimum** production code to make that one test pass. Do not implement invariants,
+   branches, or parameters no test has asked for yet, even if the spec/doc mentions them. "Fake it" (e.g. return a
+   constant, skip validation) is an acceptable and often correct green step. Run only the targeted test file to
+   confirm.
+4. **Refactor** — with the test green, clean up duplication or naming in either the test or the production code.
+   Re-run the targeted test file to confirm still green. No behavior change.
+5. **Verify** — run mutation testing scoped to only the source file just touched, with StrykerJS
+   (`@stryker-mutator/core` and `@stryker-mutator/vitest-runner`), e.g.
+   `npx stryker run --testRunner vitest --mutate "src/<SourceFile>.ts"` (confirm the exact flags against the installed
+   Stryker version). A
+   surviving mutant means the code contains a branch, condition, or literal no test pins down. Report the surviving
+   mutant(s) and **stop** — do not add a test to kill it without discussing the fix first: it may call for removing
+   untested code, or for adding a new test, or for a new rule in the spec. Do not proceed to the next test while
+   mutants survive.
+6. **Commit** — once the cycle is green with zero surviving mutants, commit that one behavior on its own before
+   starting the next test. Small commits that each correspond to one passing test.
+7. **Repeat** — pick the next smallest untested behavior and go back to step 1.
+
+
+## Property-based tests
+
+
+Add property-based tests (`@fast-check/vitest`, `test.prop([...])("name", (...) => { ... })`, with `test` and `fc`
+imported from `@fast-check/vitest`) alongside the example-based ones for behaviors defined over a range of inputs
+rather than discrete cases. Assert with `expect` inside the property instead of returning a boolean, so the failure
+shows the shrunk counterexample together with the actual and expected values (Readable Failures). If fixing a failing
+property means loosening, narrowing, or bounding what it checks, update the spec file with a matching rule in the same
+change — a property's assertion is part of the spec, same as an example test's.
+
+
+## Do
+
+
+- write the plain-English rule in the spec markdown before writing the corresponding TypeScript test — never the
+  reverse
+- write only one failing test before writing any implementation
+- run the test and observe the actual failure before writing a line of production code
+- read the failure output as a stranger would: test name + message must state the missing behavior without opening any
+  source file (Readable Failures)
+- give every deliberate stub its own specific message naming the class/module and member (`Stick.give not
+  implemented`), so each red test points at its own gap
+- treat "it passes on the first try" as a signal something is wrong — either the test isn't asserting the right
+  thing, or code was written ahead of it
+- let each subsequent test drive one new invariant, branch, or edge case (e.g. reject giving to oneself, reject an
+  empty circle) — not all at once
+- keep steps small enough that the diff for "green" is obvious and minimal
+- narrate the cycle explicitly: which step (red/green/refactor/verify) is happening now
+- run tests and mutation testing scoped to only the targeted test/source file for each cycle, not the whole suite — a
+  full-suite run (`npx vitest run`) is for a final sanity check, not for driving the loop
+- run mutation testing after each green step to prove no untested code was written
+- commit as soon as a test goes green with zero surviving mutants, before moving to the next test
+- when a mutant survives, report it and propose a fix, then wait for confirmation before writing the killing test or
+  removing the untested code
+- when a property-based test's assertion needs to be loosened, narrowed, or bounded to pass, update the spec file with
+  a matching rule in the same change
+
+
+## Avoid
+
+
+- writing a full implementation (all invariants from a spec/doc) after a single test
+- writing the test and the implementation in the same turn without running red first
+- adding validation, error cases, or members that no test currently requires
+- treating a design document's list of invariants as a checklist to implement upfront instead of as a backlog of future
+  failing tests
+- skipping the "confirm it fails" step
+- a generic shared failure message ("not implemented", `expected false to be true`) that forces the reader into the
+  source to learn the cause
+- one test asserting two behaviors — split it until each failure has exactly one possible cause
+- adding a test to kill a surviving mutant without first discussing it with the user
+- fixing a failing property-based test by only editing the `.spec.ts` test file without updating the spec file
+
+
+## Deliverables
+
+
+- one new failing test, run and confirmed red, before any implementation
+- minimal implementation making only that test pass, run and confirmed green
+- a mutation testing run on the touched file(s) with no surviving mutants
+- an explicit next-smallest-test proposed for the following cycle
+
+
+## Done when
+
+
+- every production line traces back to a test that failed before it existed
+- no untested invariant or branch exists in the code
+- mutation testing confirms zero surviving mutants on the code just written
+- the test suite reads as an incremental log of the behaviors built
+- any test in the suite, made to fail, reports a cause precise enough to act on without reading the production source
