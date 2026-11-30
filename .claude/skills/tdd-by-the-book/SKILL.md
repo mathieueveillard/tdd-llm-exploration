@@ -72,17 +72,6 @@ These are not style preferences — a cycle that violates one of them is not don
 7. **Repeat** — pick the next smallest untested behavior and go back to step 1.
 
 
-## Property-based tests
-
-
-Add property-based tests (`@fast-check/vitest`, `test.prop([...])("name", (...) => { ... })`, with `test` and `fc`
-imported from `@fast-check/vitest`) alongside the example-based ones for behaviors defined over a range of inputs
-rather than discrete cases. Assert with `expect` inside the property instead of returning a boolean, so the failure
-shows the shrunk counterexample together with the actual and expected values (Readable Failures). If fixing a failing
-property means loosening, narrowing, or bounding what it checks, update the spec file with a matching rule in the same
-change — a property's assertion is part of the spec, same as an example test's.
-
-
 ## Do
 
 
@@ -106,8 +95,6 @@ change — a property's assertion is part of the spec, same as an example test's
 - commit as soon as a test goes green with zero surviving mutants, before moving to the next test
 - when a mutant survives, report it and propose a fix, then wait for confirmation before writing the killing test or
   removing the untested code
-- when a property-based test's assertion needs to be loosened, narrowed, or bounded to pass, update the spec file with
-  a matching rule in the same change
 
 
 ## Avoid
@@ -123,7 +110,6 @@ change — a property's assertion is part of the spec, same as an example test's
   source to learn the cause
 - one test asserting two behaviors — split it until each failure has exactly one possible cause
 - adding a test to kill a surviving mutant without first discussing it with the user
-- fixing a failing property-based test by only editing the `.spec.ts` test file without updating the spec file
 
 
 ## Deliverables
