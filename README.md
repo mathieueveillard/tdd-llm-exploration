@@ -1,4 +1,4 @@
-# js-kata-starter
+# tdd-llm-exploration
 
 Starter project for kata (Node, TypeScript, Vitest)
 
