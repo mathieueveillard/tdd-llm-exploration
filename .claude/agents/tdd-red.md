@@ -63,6 +63,9 @@ no implementation.
 
 - the test name and the rule it covers;
 - the files changed, with the stubs added;
+- the signature changes: each exported type, function, class or member added, removed or changed in the source file,
+  with its TypeScript declaration before and after; or "no signature change" when the exported signatures are the same
+  as before your step;
 - the failure output of the new test (verbatim), and why it is the right reason;
 - the `tsc` result;
 - anything you deliberately left out (a second behavior that deserves its own test).

@@ -15,8 +15,9 @@
 Follow the TDD loop exactly, one behavior at a time, so every line of production code exists because a failing test
 demanded it — never ahead of it.
 
-This skill is the orchestrator. It runs in the main session, names the rules, coordinates four specialized agents,
-reports surviving mutants to the user, and commits. The agents write, run and verify the code:
+This skill is the orchestrator. It runs in the main session, proposes the rules, coordinates four specialized agents,
+reports surviving mutants to the user, and commits. The user decides at two points of each cycle: the next rule, and
+the public signatures when the Red step changes them. The agents write, run and verify the code:
 
 | Step     | Agent          | Does                                                                          |
 |----------|----------------|-------------------------------------------------------------------------------|
@@ -46,9 +47,12 @@ Each agent's file (`.claude/agents/tdd-*.md`) holds its rules. Do not do an agen
 ## The loop
 
 
-1. **Name the rule** (orchestrator) — pick the next smallest untested behavior and state it as one plain-English
-   sentence in the spec file (`<Module>.spec.md` at the repo root, or equivalent doc). If the rule already exists
-   there, point to it instead of restating it. This sentence is what the next test's name and assertions must match.
+1. **Name the rule** (orchestrator, with the user) — propose the next rule to the user: the smallest step up in
+   complexity from the behaviors already built that still delivers value early (a behavior a caller of the module can
+   use, rather than an internal detail). Give a one-line reason, and one or two alternatives when the choice is close.
+   Wait for the user's choice. Then state the chosen rule as one plain-English sentence in the spec file
+   (`<Module>.spec.md` at the repo root, or equivalent doc). If the rule already exists there, point to it instead of
+   restating it. This sentence is what the next test's name and assertions must match.
 2. **Red** — spawn `tdd-red` with the rule and the paths of the spec, test and source files. Check its report before
    moving on:
    - exactly one new test fails, and the others stay green;
@@ -58,6 +62,10 @@ Each agent's file (`.claude/agents/tdd-*.md`) holds its rules. Do not do an agen
 
    If a check fails, send it back to the same `tdd-red`. If the new test passes on the first run, stop and discuss it
    with the user: either the test does not assert the rule, or code was written ahead of it.
+
+   When the report lists a signature change (an exported type, function, class or member added, removed or changed),
+   show the user the signatures before and after, and wait for their validation before Green. A change the user asks
+   for goes back to the same `tdd-red`. When the exported signatures are unchanged, move on to Green without asking.
 3. **Green** — spawn `tdd-green` with the test file path, the failing test's name, its failure output and the source
    file path. Check that the whole test file is green and `tsc` is clean.
 4. **Verify Green** — spawn `tdd-verify` with the source and test file paths and the step `green`. Record the step
@@ -73,7 +81,7 @@ Each agent's file (`.claude/agents/tdd-*.md`) holds its rules. Do not do an agen
 7. **Commit** (orchestrator) — once Verify Refactor reports `S = 0`, commit that one behavior on its own: stage only
    the spec, test and source files of the cycle (never the Stryker reports). Put the rule in the subject line and the
    scores in the body (`Mutation: green S/M — x%, refactor S/M — y%, cycle z%`).
-8. **Repeat** — go back to step 1 with the next smallest untested behavior.
+8. **Repeat** — go back to step 1 and propose the next rule.
 
 
 ## Surviving mutants
@@ -130,13 +138,14 @@ steps and for the Refactor steps separately, and the per-cycle scores.
 - run tests and mutation testing scoped to the targeted test/source file for each cycle; a full-suite run
   (`npx vitest run`) is a final sanity check, not a way to drive the loop
 - commit as soon as Verify Refactor reports zero escaped mutants, before naming the next rule
-- propose an explicit next-smallest rule at the end of each cycle
+- end each cycle by proposing the next rule, with its reason, and let the user choose
 
 
 ## Avoid
 
 
 - writing tests or production code in the main session instead of through the agents
+- naming a rule the user has not chosen, or moving to Green before the user validates a signature change
 - reusing an agent from a previous cycle, or forking one
 - giving `tdd-green` the spec, the rules ahead, or anything beyond the failing test
 - treating the spec's list of rules as a checklist to implement upfront instead of as a backlog of future failing
